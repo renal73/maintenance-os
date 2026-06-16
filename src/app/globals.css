@@ -1,26 +1,115 @@
 @import "tailwindcss";
 
 :root {
+  /* Brand Primitives (Vodafone Light Mode Default) */
+  --v-red: #e60000;
+  --v-ink: #25282b;
+  --v-body: #7e7e7e;
+  --v-mute: #bebebe;
+  --v-canvas: #ffffff;
+  --v-soft: #f2f2f2;
+  --v-ondark: #ffffff;
+
+  /* Theme Tokens mapping to Light Mode */
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #25282b;
+  
+  --card-bg: #ffffff;
+  --card-border: #bebebe;
+  --card-raised-bg: #f9f9f9;
+  
+  --input-bg: #ffffff;
+  --input-border: #25282b;
+  
+  --muted-bg: #f2f2f2;
 }
 
-@theme inline {
+.dark {
+  /* Brand Primitives (Vodafone Dark Mode) */
+  --v-red: #e60000;
+  --v-ink: #f1f5f9;
+  --v-body: #94a3b8;
+  --v-mute: #475569;
+  --v-canvas: #0a0d14; /* Deep Space Black */
+  --v-soft: #111520; /* Card background */
+  --v-ondark: #ffffff;
+
+  /* Theme Tokens mapping to Dark Mode */
+  --background: #0a0d14;
+  --foreground: #f1f5f9;
+  
+  --card-bg: #111520;
+  --card-border: #1e2535;
+  --card-raised-bg: #181d2e;
+  
+  --input-bg: #111520;
+  --input-border: #1e2535;
+  
+  --muted-bg: #181d2e;
+}
+
+@theme {
+  /* Map CSS variables to Tailwind classes */
+  --color-v-red: var(--v-red);
+  --color-v-ink: var(--v-ink);
+  --color-v-body: var(--v-body);
+  --color-v-mute: var(--v-mute);
+  --color-v-canvas: var(--v-canvas);
+  --color-v-soft: var(--v-soft);
+  --color-v-ondark: var(--v-ondark);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card-bg: var(--card-bg);
+  --color-card-border: var(--card-border);
+  --color-card-raised: var(--card-raised-bg);
+  --color-input-bg: var(--input-bg);
+  --color-input-border: var(--input-border);
+  --color-muted-bg: var(--muted-bg);
+
+  /* Classification Colors from PRD */
+  --color-electric: #3B82F6;
+  --color-mechanic: #F97316;
+  --color-other: #8B5CF6;
+
+  /* Priority Colors from PRD */
+  --color-critical: #EF4444;
+  --color-high: #F97316;
+  --color-medium: #F59E0B;
+  --color-low: #10B981;
+
+  /* Radius Scales from DESIGN-vodafone.md */
+  --radius-card: 6px;
+  --radius-pill-md: 32px;
+  --radius-pill-lg: 60px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
+/* Custom transitions and scrollbars */
+html, body {
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  scroll-behavior: smooth;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Monospace font settings for numbers/WO code */
+.font-mono {
+  font-family: var(--font-geist-mono), monospace !important;
+}
+
+/* Hide scrollbar for clean app experience */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--v-mute);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--v-body);
 }

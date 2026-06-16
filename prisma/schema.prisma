@@ -1,0 +1,152 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  USER
+  TECHNICIAN
+  ADMIN
+}
+
+enum Classification {
+  ELECTRIC
+  MECHANIC
+  OTHER
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum WorkOrderStatus {
+  SUBMITTED
+  ASSIGNED
+  IN_PROGRESS
+  ON_HOLD
+  PENDING_CHECK
+  COMPLETED
+  CLOSED
+}
+
+enum PMScheduleStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  SKIPPED
+}
+
+enum PMFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+model User {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name               String             @db.VarChar(100)
+  email              String             @unique @db.VarChar(255)
+  passwordHash       String             @map("password_hash") @db.VarChar(255)
+  role               Role
+  department         String?            @db.VarChar(100)
+  avatarUrl          String?            @map("avatar_url")
+  isActive           Boolean            @default(true) @map("is_active")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+  requestedOrders    WorkOrder[]        @relation("RequestedBy")
+  pmTemplatesCreated PMTemplate[]       @relation("CreatedBy")
+  defaultPMs         PMTemplate[]       @relation("DefaultTechnician")
+  pmSchedules        PMSchedule[]       @relation("AssignedTo")
+  workOrderUpdates   WorkOrderUpdate[]
+
+  @@map("users")
+}
+
+model WorkOrder {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  woNumber          String             @unique @map("wo_number") @db.VarChar(20)
+  title             String             @db.VarChar(200)
+  description       String             @db.Text
+  location          String             @db.VarChar(200)
+  classification    Classification
+  priority          Priority           @default(MEDIUM)
+  status            WorkOrderStatus    @default(SUBMITTED)
+  requestedById     String             @map("requested_by") @db.Uuid
+  requestedBy       User               @relation("RequestedBy", fields: [requestedById], references: [id])
+  assignedTo        String[]           @map("assigned_to") @db.Uuid
+  adminNotes        String?            @map("admin_notes") @db.Text
+  estimatedDuration Int?               @map("estimated_duration")
+  actualDuration    Int?               @map("actual_duration")
+  startedAt         DateTime?          @map("started_at") @db.Timestamptz
+  completedAt       DateTime?          @map("completed_at") @db.Timestamptz
+  closedAt          DateTime?          @map("closed_at") @db.Timestamptz
+  rating            Int?               @db.SmallInt
+  attachments       String[]           @default([]) @db.Text
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+  updates           WorkOrderUpdate[]
+
+  @@map("work_orders")
+}
+
+model WorkOrderUpdate {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  woId        String    @map("wo_id") @db.Uuid
+  workOrder   WorkOrder @relation(fields: [woId], references: [id], onDelete: Cascade)
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation(fields: [userId], references: [id])
+  action      String    @db.VarChar(100)
+  oldStatus   String?   @map("old_status") @db.VarChar(50)
+  newStatus   String?   @map("new_status") @db.VarChar(50)
+  note        String?   @db.Text
+  attachments String[]  @db.Text
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("wo_updates")
+}
+
+model PMTemplate {
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name              String       @db.VarChar(200)
+  equipmentName     String       @map("equipment_name") @db.VarChar(200)
+  description       String?      @db.Text
+  classification    Classification
+  frequency         PMFrequency
+  estimatedDuration Int?         @map("estimated_duration")
+  defaultTechnicianId String?    @map("default_technician") @db.Uuid
+  defaultTechnician   User?      @relation("DefaultTechnician", fields: [defaultTechnicianId], references: [id])
+  checklistItems    Json         @map("checklist_items") // [{id: string, label: string, required: boolean}]
+  isActive          Boolean      @default(true) @map("is_active")
+  createdById       String       @map("created_by") @db.Uuid
+  createdBy         User         @relation("CreatedBy", fields: [createdById], references: [id])
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  schedules         PMSchedule[]
+
+  @@map("pm_templates")
+}
+
+model PMSchedule {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  templateId      String           @map("template_id") @db.Uuid
+  template        PMTemplate       @relation(fields: [templateId], references: [id])
+  scheduledDate   DateTime         @map("scheduled_date") @db.Date
+  assignedToId    String?          @map("assigned_to") @db.Uuid
+  assignedTo      User?            @relation("AssignedTo", fields: [assignedToId], references: [id])
+  status          PMScheduleStatus @default(PENDING)
+  checklistData   Json             @map("checklist_data") // [{id: string, label: string, checked: boolean, note?: string}]
+  technicianNotes String?          @map("technician_notes") @db.Text
+  attachments     String[]         @db.Text
+  completedAt     DateTime?        @map("completed_at") @db.Timestamptz
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("pm_schedules")
+}

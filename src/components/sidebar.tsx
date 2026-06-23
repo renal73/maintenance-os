@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useTheme } from "next-themes";
 import { useSession, signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { useMaintenance } from "@/lib/store";
 import { SpeechmarkLogo } from "./speechmark-logo";
 import { motion, AnimatePresence } from "framer-motion";
@@ -22,10 +23,13 @@ import {
   Shield,
   User,
   RotateCcw,
-  Bell,
   Activity,
   FileText,
   CheckSquare,
+  Package,
+  ArrowLeftRight,
+  Cog,
+  LayoutGrid,
 } from "lucide-react";
 
 interface NavItem {
@@ -34,62 +38,127 @@ interface NavItem {
   icon: React.ReactNode;
   badge?: number | string;
   roles: ("ADMIN" | "TECHNICIAN" | "USER")[];
+  section?: "maintenance" | "inventory";
 }
 
+// Section Header component
+const SectionHeader = ({ title, icon }: { title: string; icon: React.ReactNode }) => (
+  <div className="px-3 py-2 flex items-center gap-2 text-[10px] uppercase tracking-wider font-bold text-v-body/60">
+    <span className="shrink-0">{icon}</span>
+    <span>{title}</span>
+  </div>
+);
+
 const NAV_ITEMS: NavItem[] = [
+  // === MAINTENANCE SECTION ===
+  {
+    id: "section-header-maint",
+    label: "MAINTENANCE OS",
+    icon: <LayoutGrid className="w-3.5 h-3.5" />,
+    roles: ["ADMIN", "TECHNICIAN", "USER"],
+    section: "maintenance",
+  },
   {
     id: "dashboard",
     label: "Dashboard",
     icon: <LayoutDashboard className="w-5 h-5" />,
     roles: ["ADMIN", "TECHNICIAN", "USER"],
+    section: "maintenance",
   },
   {
     id: "kanban",
     label: "Work Orders",
     icon: <ClipboardList className="w-5 h-5" />,
     roles: ["ADMIN", "TECHNICIAN", "USER"],
+    section: "maintenance",
   },
   {
     id: "pm",
     label: "Preventive Maintenance",
     icon: <Calendar className="w-5 h-5" />,
     roles: ["ADMIN", "TECHNICIAN"],
+    section: "maintenance",
   },
   {
     id: "analytics",
     label: "Analitik & Laporan",
     icon: <BarChart3 className="w-5 h-5" />,
     roles: ["ADMIN"],
+    section: "maintenance",
   },
   {
     id: "workload",
     label: "Beban Teknisi",
     icon: <Activity className="w-5 h-5" />,
     roles: ["ADMIN"],
+    section: "maintenance",
   },
   {
     id: "technicians",
     label: "Tim Teknisi",
     icon: <Users className="w-5 h-5" />,
     roles: ["ADMIN"],
+    section: "maintenance",
   },
   {
     id: "reports",
     label: "Laporan Saya",
     icon: <FileText className="w-5 h-5" />,
     roles: ["USER"],
+    section: "maintenance",
   },
   {
     id: "tasks",
     label: "Tugas Saya",
     icon: <CheckSquare className="w-5 h-5" />,
     roles: ["TECHNICIAN"],
+    section: "maintenance",
   },
+  // === DIVIDER ===
+  { id: "divider-inv", label: "---", icon: <div className="w-full h-px bg-card-border" />, roles: ["ADMIN", "TECHNICIAN", "USER"], section: "inventory" },
+  // === INVENTORY SECTION ===
+  {
+    id: "section-header-inv",
+    label: "INVENTORY SYSTEM",
+    icon: <Package className="w-3.5 h-3.5" />,
+    roles: ["ADMIN", "TECHNICIAN", "USER"],
+    section: "inventory",
+  },
+  {
+    id: "inv-dashboard",
+    label: "Dashboard",
+    icon: <LayoutDashboard className="w-5 h-5" />,
+    roles: ["ADMIN", "TECHNICIAN", "USER"],
+    section: "inventory",
+  },
+  {
+    id: "inventory",
+    label: "Data Barang",
+    icon: <Package className="w-5 h-5" />,
+    roles: ["ADMIN", "TECHNICIAN", "USER"],
+    section: "inventory",
+  },
+  {
+    id: "transactions",
+    label: "Transaksi",
+    icon: <ArrowLeftRight className="w-5 h-5" />,
+    roles: ["ADMIN", "TECHNICIAN", "USER"],
+    section: "inventory",
+  },
+  {
+    id: "machines",
+    label: "Mesin",
+    icon: <Cog className="w-5 h-5" />,
+    roles: ["ADMIN", "TECHNICIAN", "USER"],
+    section: "inventory",
+  },
+  // === SETTINGS (Bottom) ===
   {
     id: "settings",
     label: "Pengaturan",
     icon: <Settings className="w-5 h-5" />,
     roles: ["ADMIN"],
+    section: "maintenance",
   },
 ];
 
@@ -104,10 +173,15 @@ export function Sidebar({ activeSection, onNavigate, isMobileOpen, onClose }: Si
   const [collapsed, setCollapsed] = useState(false);
   const { theme, setTheme } = useTheme();
   const { data: session } = useSession();
+  const router = useRouter();
   const { role, resetAllData } = useMaintenance();
 
   const userRole = (session?.user?.role as "ADMIN" | "TECHNICIAN" | "USER") || role;
   const filteredNav = NAV_ITEMS.filter((item) => item.roles.includes(userRole));
+
+  // Separate navigation items from bottom settings
+  const bottomItems = filteredNav.filter((item) => item.id === "settings");
+  const mainNavItems = filteredNav.filter((item) => item.id !== "settings");
 
   const handleSignOut = () => {
     signOut({ callbackUrl: "/login" });
@@ -185,11 +259,39 @@ export function Sidebar({ activeSection, onNavigate, isMobileOpen, onClose }: Si
         )}
       </button>
 
-
-
       {/* Navigation items */}
       <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
-        {filteredNav.map((item) => {
+        {mainNavItems.map((item) => {
+          // Handle divider
+          if (item.id.startsWith("divider-")) {
+            return (
+              <div key={item.id} className="my-2 mx-3">
+                <div className="border-t border-card-border" />
+              </div>
+            );
+          }
+
+          // Handle section headers
+          if (item.id.startsWith("section-header-")) {
+            return (
+              <div key={item.id} className="px-3 py-2 mt-1">
+                <AnimatePresence initial={false}>
+                  {!collapsed && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="flex items-center gap-2 text-[10px] uppercase tracking-wider font-bold text-v-body/50"
+                    >
+                      <span className="shrink-0">{item.icon}</span>
+                      <span>{item.label}</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          }
+
           const isActive = activeSection === item.id;
           return (
             <button
@@ -295,6 +397,72 @@ export function Sidebar({ activeSection, onNavigate, isMobileOpen, onClose }: Si
             )}
           </AnimatePresence>
         </button>
+
+        {/* Panel Admin - Navigate to /admin */}
+        {userRole === "ADMIN" && (
+          <button
+            onClick={() => {
+              router.push("/admin");
+              if (onClose) onClose();
+            }}
+            title={collapsed ? "Panel Admin" : undefined}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer ${
+              activeSection === "admin"
+                ? "bg-v-red text-white shadow-sm"
+                : "text-v-body hover:bg-muted-bg hover:text-foreground"
+            }`}
+          >
+            <span className="shrink-0">{<Settings className="w-5 h-5" />}</span>
+            <AnimatePresence initial={false}>
+              {!collapsed && (
+                <motion.span
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -8 }}
+                  transition={{ duration: 0.15 }}
+                  className="truncate whitespace-nowrap"
+                >
+                  Panel Admin
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </button>
+        )}
+
+        {/* Settings - Bottom of sidebar */}
+        {bottomItems.map((item) => {
+          const isActive = activeSection === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => {
+                onNavigate(item.id);
+                if (onClose) onClose();
+              }}
+              title={collapsed ? item.label : undefined}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer ${
+                isActive
+                  ? "bg-v-red text-white shadow-sm"
+                  : "text-v-body hover:bg-muted-bg hover:text-foreground"
+              }`}
+            >
+              <span className="shrink-0">{item.icon}</span>
+              <AnimatePresence initial={false}>
+                {!collapsed && (
+                  <motion.span
+                    initial={{ opacity: 0, x: -8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -8 }}
+                    transition={{ duration: 0.15 }}
+                    className="truncate whitespace-nowrap"
+                  >
+                    {item.label}
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </button>
+          );
+        })}
 
         {/* Sign Out */}
         <button

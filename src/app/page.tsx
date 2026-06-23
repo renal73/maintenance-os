@@ -12,11 +12,25 @@ import { UserDashboard } from "@/components/dashboards/user-dashboard";
 import { GridBackground } from "@/components/animations/grid-background";
 import { Loader2 } from "lucide-react";
 
+// Inventory pages
+import InventoryPage from "./inventory/page";
+import TransactionsPage from "./transactions/page";
+import MachinesPage from "./machines/page";
+import { InventoryDashboard } from "@/components/inventory-dashboard";
+
 // Default sections per role
 const DEFAULT_SECTION: Record<string, string> = {
   ADMIN: "dashboard",
   TECHNICIAN: "dashboard",
   USER: "dashboard",
+};
+
+// Extended section meta for inventory
+const INVENTORY_SECTION_META: Record<string, { title: string; subtitle: string }> = {
+  "inv-dashboard": { title: "Dashboard Inventory", subtitle: "Monitoring inventaris suku cadang" },
+  "inventory": { title: "Data Barang", subtitle: "Kelola suku cadang dan spare parts" },
+  "transactions": { title: "Transaksi", subtitle: "Barang masuk dan keluar" },
+  "machines": { title: "Mesin", subtitle: "Manajemen mesin produksi" },
 };
 
 function MainAppContent() {
@@ -29,7 +43,8 @@ function MainAppContent() {
     setActiveSection(DEFAULT_SECTION[role] || "dashboard");
   }, [role]);
 
-  const meta = SECTION_META[activeSection] || { title: "MaintenanceOS", subtitle: "" };
+  // Determine which meta to use
+  const meta = INVENTORY_SECTION_META[activeSection] || SECTION_META[activeSection] || { title: "MaintenanceOS", subtitle: "" };
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -54,14 +69,25 @@ function MainAppContent() {
         <main className="flex-1 overflow-y-auto relative">
           <GridBackground />
           <div className="relative z-10 h-full">
-            {role === "ADMIN" && (
-              <AdminDashboard activeSection={activeSection} onNavigate={setActiveSection} />
-            )}
-            {role === "TECHNICIAN" && (
-              <TechnicianDashboard activeSection={activeSection} onNavigate={setActiveSection} />
-            )}
-            {role === "USER" && (
-              <UserDashboard activeSection={activeSection} onNavigate={setActiveSection} />
+            {/* Inventory module sections */}
+            {activeSection === "inv-dashboard" && <InventoryDashboard />}
+            {activeSection === "inventory" && <InventoryPage />}
+            {activeSection === "transactions" && <TransactionsPage />}
+            {activeSection === "machines" && <MachinesPage />}
+            
+            {/* Maintenance sections */}
+            {(activeSection === "dashboard" || !["inv-dashboard", "inventory", "transactions", "machines"].includes(activeSection)) && (
+              <>
+                {role === "ADMIN" && (
+                  <AdminDashboard activeSection={activeSection} onNavigate={setActiveSection} />
+                )}
+                {role === "TECHNICIAN" && (
+                  <TechnicianDashboard activeSection={activeSection} onNavigate={setActiveSection} />
+                )}
+                {role === "USER" && (
+                  <UserDashboard activeSection={activeSection} onNavigate={setActiveSection} />
+                )}
+              </>
             )}
           </div>
         </main>

@@ -12,6 +12,11 @@ interface TopbarProps {
 }
 
 const SECTION_META: Record<string, { title: string; subtitle: string }> = {
+  // Inventory Module
+  inventory: { title: "Data Barang", subtitle: "Kelola inventaris suku cadang dan part" },
+  transactions: { title: "Transaksi", subtitle: "Pencatatan barang masuk dan keluar" },
+  machines: { title: "Mesin", subtitle: "Manajemen mesin produksi dan spare parts" },
+  // Maintenance Module
   dashboard: { title: "Dashboard", subtitle: "Ringkasan performa sistem pemeliharaan" },
   kanban: { title: "Work Orders", subtitle: "Manajemen dan pemantauan perintah kerja" },
   pm: { title: "Preventive Maintenance", subtitle: "Jadwal dan template PM aset" },
